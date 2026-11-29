@@ -10,7 +10,9 @@ engine_core
 ├── cli        命令行骨架 run / run_with；LocalHost（本机文件、环境变量密钥）
 ├── find       normalize、Query、Finder、Hit<L>、Found<L>
 ├── cancel     Cancel、Cancelled（根上也导出）
-└── encoding   feature `encoding`：decode、Decoded、Encoding、DetectedBy、Newline、DecodeError、declared（v0.3.0）
+├── encoding   feature `encoding`：decode、Decoded、Encoding、DetectedBy、Newline、DecodeError、declared（v0.3.0）
+├── spend      花钱的规矩和共用账本（v0.4.0，§9）；clean 是 feature `clean`（§10）
+└── stable_id  段落的稳定编号：normalized、of、assign（v0.5.0，§11）
 ```
 
 引用：`engine-core = { git = "https://github.com/elenskye/engine-core", tag = "v0.2.0" }`。示范引擎 `examples/demo`（四个工具：免费、本机、查找、计费）把全流程走一遍，接新引擎照它抄。
@@ -174,4 +176,14 @@ engine_core::encoding::declared(&bytes);       // XML 开头、HTML meta 声明�
 - **档**：`Start`（`target/` 超过上限整份，默认 3 GB，`ENGINE_TARGET_LIMIT_GB` 可改）、`Round`（`local/tmp/` 进废纸篓；`local/` 下的 `swift-cache`、`__pycache__`、`.pytest_cache`、`.build` 删）、`Release`（加 `local/runs/v<版本>/` 里有 tag 的进废纸篓，`target/` 里 `debug`、`tmp` 以外的删，`node_modules`、`web/node_modules`、`web/dist`、`samples/out`、`output/playwright`、`.playwright-cli` 删）、`All`（`Release` 加整个 `target/`）。
 - **安全**：`target/` 以外的每一项都要 `git check-ignore` 认是 Git 不收的；`target/` 有程序从里面跑着（`ps` 的命令行里有它的路径）就不清；`local/runs/` 下不是版本号的、没发版的只写进 `notes`。大小按占用的块算，硬链接只算一次。
 - **命令行** `engine-clean [--start|--round|--release|--all] [--yes] [--quiet] [<目录>…]`：不加档按 `--all`，不加 `--yes` 只列；给引擎总仓库就过每个 `engine-*/`。各引擎的 `scripts/clean.sh` 按需 `cargo install` 一份到 `~/.cargo/bin`：本机 engine-core 的版本和源码指纹（`Cargo.toml`、`src/` 的 shasum）和 `~/.cargo/engine-clean.stamp` 里记的一样就不装（v0.4.1 起；v0.4.0 只比版本号，同一个版本里改了源码不会重装）。
+
+## 11. 段落的稳定编号（`stable_id`，v0.5.0）
+
+engine-txt v0.3.3 提（站主 2026-11-29 定，计划在 engine-txt 的 `ROADMAP.md`，来由见本库 `decisions/0009`）；engine-web 的候选里是同一件事，以后用同一个。
+
+- **`of(字)`**：一段字的编号，8 个字母和数字（Crockford base32 小写 `0123456789abcdefghjkmnpqrstvwxyz`，40 位）。只看这一段自己的字：文件别处增、删、改、挪，编号不变；这一段的字改了，编号就变，App 按内容再去找。
+- **统一字**（`normalized`）：去掉所有空白（`char::is_whitespace`），全角的 ASCII（U+FF01–U+FF5E）换成半角。换编码、换行、段首缩进、重新折行、全角半角不影响编号；大小写、简繁、标点的样子（直引号和弯引号）算不同的字。**不借 find 的归一化**：find 以后还会改，编号一旦给出去就不能变。
+- **算法**：FNV-1a 64 位（统一后的字的 UTF-8 字节）→ MurmurHash3 的 `fmix64` 收尾 → 取高 40 位，每 5 位一个字母，高位在前。不用标准库的 `DefaultHasher`（它换 Rust 版本可能变）。
+- **`assign(一串字)`**：一份文件依次每段的编号；同一个编号（同样的字，或撞了号）第二次出现起加 `-2`、`-3`，一份文件之内不重。重复的那几段在前面插进一样的字时后缀会挪，别的段不受影响。
+- **测试**：写死了几组字和编号（另用 Python 照同一算法算过）；改了规矩或算法测试就过不了。二十万段不同的字，撞号的不超过 2 对（期望约 0.02 对）。
 

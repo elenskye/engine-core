@@ -2,6 +2,15 @@
 
 公共接口变化和各引擎的接入说明。发版以 Git tag 为准。
 
+## v0.5.0
+
+- **段落的稳定编号 `stable_id`**（设计稿 §11，`decisions/0009`）：`of(字)` 交回 8 个字母数字的编号，只看这一段自己的字，空白、全角半角不算；`assign(一串字)` 给一份文件依次编号，重复的加 `-2`、`-3`；`normalized(字)` 是算编号用的那份字。engine-txt v0.3.3 先用，engine-web 以后用同一个。
+- 别的接口不变，不加依赖。
+
+### 各引擎怎么接
+
+改钉 `v0.5.0` 什么都不用改。要稳定编号的：`engine_core::stable_id::assign(units.iter().map(|u| u.text.as_str()))`，编号放进自己的单元。
+
 ## v0.4.1
 
 - **`scripts/clean.sh` 按源码重装 `engine-clean`**：除了版本号，还比本机 engine-core 源码的指纹（记在 `~/.cargo/engine-clean.stamp`）。v0.4.0 只比版本号，开发中改了源码、版本号没变时会一直用旧的那份（v0.4.0 发版前修了「硬链接只算一次」，装着的却是修之前的，算多了约三成）。
