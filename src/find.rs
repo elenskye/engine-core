@@ -4,7 +4,7 @@ mod normalize;
 
 pub use normalize::{Mapping, Normalized, normalize};
 
-use normalize::{fold, is_han};
+use normalize::{fold, is_dash, is_han, is_latin_letter};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -81,6 +81,9 @@ pub struct Found<L> {
 /// 每次扫描一个由引擎定义的单元，最后按全局命中方式返回结果。
 pub struct Finder<L> {
     phrase: String,
+    /// 查询开头、结尾的横线紧挨着拉丁字母：原文里夹在两个字母中间的横线归一化时去掉了，
+    /// 所以整句不带它找，找到后再看原文那一侧是不是横线（`-MM` 找得到 `YYYY-MM`）。
+    dash: Edges,
     words: BTreeMap<String, usize>,
     max_hits: usize,
     context: usize,
@@ -93,7 +96,7 @@ pub struct Finder<L> {
 impl<L> Finder<L> {
     pub fn new(query: &Query) -> Self {
         let folded = fold(&query.text);
-        let phrase = Normalized::from_folded(&folded).text;
+        let (phrase, dash) = trim_dashes(Normalized::from_folded(&folded).text);
         let separated: String = folded.iter().map(|scalar| scalar.ch).collect();
         let mut words = BTreeMap::new();
         for word in separated
@@ -104,6 +107,7 @@ impl<L> Finder<L> {
         }
         Self {
             phrase,
+            dash,
             words,
             max_hits: query.max_hits,
             context: query.context,
@@ -125,11 +129,13 @@ impl<L> Finder<L> {
         while let Some(offset) = normalized.text[next..].find(&self.phrase) {
             let start = next + offset;
             let end = start + self.phrase.len();
-            let range = normalized.original_range(start..end).unwrap();
-            if range.start < previous_end {
+            let range = self
+                .dash
+                .extend(text, normalized.original_range(start..end).unwrap());
+            let Some(range) = range.filter(|range| range.start >= previous_end) else {
                 next = start + normalized.text[start..].chars().next().unwrap().len_utf8();
                 continue;
-            }
+            };
             next = end;
             previous_end = range.end;
             self.phrase_total += 1;
@@ -179,6 +185,53 @@ impl<L> Finder<L> {
             total,
         }
     }
+}
+
+/// 整句两头去掉的横线。
+#[derive(Clone, Copy, Debug, Default)]
+struct Edges {
+    start: bool,
+    end: bool,
+}
+
+impl Edges {
+    /// 原文命中处那一侧（隔着空白、软连字符也算）要有横线，范围连横线一起交回；没有就不算命中。
+    fn extend(self, text: &str, mut range: Range<usize>) -> Option<Range<usize>> {
+        let skip = |ch: &char| ch.is_whitespace() || *ch == '\u{00ad}';
+        if self.start {
+            let (at, _) = text[..range.start]
+                .char_indices()
+                .rev()
+                .find(|(_, ch)| !skip(ch))
+                .filter(|(_, ch)| is_dash(*ch))?;
+            range.start = at;
+        }
+        if self.end {
+            let (at, ch) = text[range.end..]
+                .char_indices()
+                .find(|(_, ch)| !skip(ch))
+                .filter(|(_, ch)| is_dash(*ch))?;
+            range.end += at + ch.len_utf8();
+        }
+        Some(range)
+    }
+}
+
+/// 归一化后的整句开头、结尾的横线紧挨着拉丁字母时去掉（见 `Finder::dash`）。
+fn trim_dashes(phrase: String) -> (String, Edges) {
+    let start = phrase.trim_start_matches('-');
+    let start_cut = start.len() < phrase.len() && start.chars().next().is_some_and(is_latin_letter);
+    let kept = if start_cut { start } else { phrase.as_str() };
+    let end = kept.trim_end_matches('-');
+    let end_cut = end.len() < kept.len() && end.chars().next_back().is_some_and(is_latin_letter);
+    let kept = if end_cut { end } else { kept };
+    (
+        kept.to_owned(),
+        Edges {
+            start: start_cut,
+            end: end_cut,
+        },
+    )
 }
 
 fn hit<L>(

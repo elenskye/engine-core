@@ -261,7 +261,7 @@ fn line_breaks(whitespace: &[Scalar]) -> usize {
 const SOFT_HYPHEN: char = '\u{00ad}';
 
 /// NFKC 之后的连字符、横线、减号和软连字符。
-fn is_dash(ch: char) -> bool {
+pub(super) fn is_dash(ch: char) -> bool {
     matches!(ch, '-' | SOFT_HYPHEN | '\u{2010}'..='\u{2015}' | '\u{2212}')
 }
 
@@ -300,7 +300,7 @@ pub(super) fn is_han(ch: char) -> bool {
     ch.script() == Script::Han
 }
 
-fn is_latin_letter(ch: char) -> bool {
+pub(super) fn is_latin_letter(ch: char) -> bool {
     ch.is_alphabetic() && ch.script() == Script::Latin
 }
 

@@ -225,3 +225,33 @@ fn matches_actual_pdf_excerpts_and_returns_original_offsets() {
         }
     }
 }
+
+#[test]
+fn dashes_at_query_edges_match_words_joined_in_the_text() {
+    // 原文夹在两个字母中间的横线归一化时去掉了；查询从半个词开头、带横线也要找得到，范围连横线一起交回
+    let cases: [(&str, &str, &[&str]); 7] = [
+        ("-MM—YYYY-MM ", "YYYY-MM—YYYY-MM XX大学", &["-MM—YYYY-MM"]),
+        ("-MM", "YYYY-MM 与 1-MM", &["-MM", "-MM"]),
+        ("YYYY-", "自 YYYY-MM 起", &["YYYY-"]),
+        ("-mation", "infor-\nmation", &["-\nmation"]),
+        ("self-", "self-attention", &["self-"]),
+        // 那一侧没有横线的不算整句命中
+        ("-mm", "comma", &[]),
+        ("-1", "2020-1", &["-1"]),
+    ];
+    for (query, text, expected) in cases {
+        let mut finder = Finder::new(&Query::new(query));
+        finder.scan(text, Source::Text, |range| range);
+        let found = finder.finish();
+        let phrases: Vec<&str> = found
+            .hits
+            .iter()
+            .filter(|hit| hit.how == Match::Phrase)
+            .map(|hit| hit.matched.as_str())
+            .collect();
+        assert_eq!(phrases, expected, "{query}");
+        for hit in &found.hits {
+            assert_eq!(&text[hit.location.clone()], hit.matched);
+        }
+    }
+}

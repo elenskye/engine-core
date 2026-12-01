@@ -4,9 +4,9 @@ personal-engine-studio 各引擎共用的小库（纯 Rust，macOS、Linux 都�
 
 ```toml
 [dependencies]
-engine-core = { git = "https://github.com/elenskye/engine-core", tag = "v0.5.0" }
+engine-core = { git = "https://github.com/elenskye/engine-core", tag = "v0.5.1" }
 # 要认文字编码（txt、CSV）的：
-# engine-core = { git = "https://github.com/elenskye/engine-core", tag = "v0.5.0", features = ["encoding"] }
+# engine-core = { git = "https://github.com/elenskye/engine-core", tag = "v0.5.1", features = ["encoding"] }
 ```
 
 升级改 tag，回退改回上一个。接法见 [CHANGELOG](CHANGELOG.md#v050)，接口见 [设计稿](docs/design.md)，照着抄的样子见 [examples/demo](examples/demo/main.rs)。

@@ -1,6 +1,6 @@
 # ROADMAP
 
-现在：**v0.5.0 已发（tag `v0.5.0`，2026-11-29，等站主 push）**：段落的稳定编号 `stable_id`（engine-txt v0.3.3 用）。v0.4.1（2026-11-28，已推）：花钱的规矩 `spend`、清理程序（feature `clean`），engine-pdf、engine-web、engine-excel 钉它；要认文字编码的开 `encoding`。分工见 `CLAUDE.md`「二」：Codex 实施，本机 Claude 审核、commit、打 tag。
+现在：**v0.5.1 已发（tag `v0.5.1`，2026-12-01，等站主 push）**：find 查询那头带横线时找不到的 Bug（engine-word v0.4 Phase 7 发现），所有引擎和 App 同一轮改钉。v0.5.0（已推）：段落的稳定编号 `stable_id`。分工见 `CLAUDE.md`「二」：Codex 实施，本机 Claude 审核、commit、打 tag。
 
 ## 版本表
 
@@ -13,6 +13,7 @@
 | v0.4.0 | 共用的花钱规矩（`spend`）+ 清理程序（feature `clean`，`engine-clean`）（站主 2026-11-28 定，总仓库 `decisions/0011`、`0013`） | 完成（tag `v0.4.0`） |
 | v0.4.1 | `scripts/clean.sh` 按版本和源码指纹重装 `engine-clean`（原来只比版本号） | 完成（tag `v0.4.1`） |
 | v0.5.0 | 段落的稳定编号（`stable_id`；engine-txt v0.3.3 提，计划在它的 `ROADMAP.md`，站主 2026-11-29 定，`decisions/0009`） | 完成（tag `v0.5.0`） |
+| v0.5.1 | find：查询开头、结尾的横线紧挨着字母时找不到（`-MM—YYYY-MM`；engine-word v0.4 Phase 7 发现，站主 2026-12-01 定当轮修、全部改钉） | 完成（tag `v0.5.1`） |
 | v0.x | 各引擎用到时补 | 随用随加。已经有人提的：按词找用比整句大的单元（engine-excel：整句按一格、按词按一行） |
 | v1.0.0 | 完全体的标志（不冻结）：什么时候出等各引擎稳定再定（总仓库 `decisions/0015`、`0017`） | 大纲 |
 
@@ -43,11 +44,11 @@
 
 | 引擎 | 用 engine-core 的哪一版 | 用在哪 |
 | --- | --- | --- |
-| engine-pdf | v0.4.0（v0.8.0 起；之前 v0.2.1） | 工具包、`pdf_find`、Mathpix 的花钱规矩和账本 |
-| engine-web | v0.4.0（v0.4.0 起；之前 v0.2.0） | 工具包、`web_find`、Tavily 的花钱规矩和账本 |
-| engine-word | 还没接（v0.2 Phase 5 接） | 工具包和 `word_find` |
-| engine-txt | v0.5.0（v0.3.3 起，开 `encoding`；之前 v0.4.1） | 工具包、`txt_find`、编码识别、段落的稳定编号 |
-| engine-excel | v0.4.0（开 `encoding`） | CSV 编码；Phase 5 的工具包和 `excel_find` |
+| engine-pdf | v0.5.1（v1.0.3 起） | 工具包、`pdf_find`、Mathpix 的花钱规矩和账本 |
+| engine-web | v0.5.1（v0.6.1 起） | 工具包、`web_find`、Tavily 的花钱规矩和账本 |
+| engine-word | v0.5.1（v0.4.0 起） | 工具包、`word_find`、段落的稳定编号 |
+| engine-txt | v0.5.1（v0.4.1 起，开 `encoding`） | 工具包、`txt_find`、编码识别、段落的稳定编号 |
+| engine-excel | v0.5.1（v0.2.2 起，开 `encoding`） | CSV 编码、工具包和 `excel_find` |
 | 所有引擎 | `scripts/clean.sh` 调本机 engine-core 的 `engine-clean`（不经依赖） | 清理 |
 
 ## 用户验收清单
